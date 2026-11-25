@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.clubmanagement.mapper.ActivityMapper">
+
+    <!-- 活动结果映射 -->
+    <resultMap id="activityResultMap" type="Activity">
+        <id property="id" column="id"/>
+        <result property="activityName" column="activity_name"/>
+        <result property="theme" column="theme"/>
+        <result property="typeId" column="type_id"/>
+        <result property="typeName" column="type_name"/>
+        <result property="clubId" column="club_id"/>
+        <result property="clubName" column="club_name"/>
+        <result property="applicantId" column="applicant_id"/>
+        <result property="applicantName" column="applicant_name"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="location" column="location"/>
+        <result property="maxParticipants" column="max_participants"/>
+        <result property="registrationCount" column="registration_count"/>
+        <result property="description" column="description"/>
+        <result property="coverImage" column="cover_image"/>
+        <result property="attachment" column="attachment"/>
+        <result property="status" column="status"/>
+        <result property="approvalComment" column="approval_comment"/>
+        <result property="approverId" column="approver_id"/>
+        <result property="approvalTime" column="approval_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="deleted" column="deleted"/>
+    </resultMap>
+
+    <!-- 分页查询活动列表 -->
+    <select id="findList" resultMap="activityResultMap">
+        SELECT a.*, at.type_name, c.club_name, u.name as applicant_name,
+               (SELECT COUNT(*) FROM activity_registration ar WHERE ar.activity_id = a.id) as registration_count
+        FROM activity a
+        LEFT JOIN activity_type at ON a.type_id = at.id
+        LEFT JOIN club c ON a.club_id = c.id
+        LEFT JOIN sys_user u ON a.applicant_id = u.id
+        WHERE a.deleted = 0
+        <if test="activityName != null and activityName != ''">
+            AND a.activity_name LIKE CONCAT('%', #{activityName}, '%')
+        </if>
+        <if test="clubId != null">
+            AND a.club_id = #{clubId}
+        </if>
+        <if test="typeId != null">
+            AND a.type_id = #{typeId}
+        </if>
+        <if test="status != null">
+            AND a.status = #{status}
+        </if>
+        <if test="applicantId != null">
+            AND a.applicant_id = #{applicantId}
+        </if>
+        ORDER BY a.create_time DESC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultMap="activityResultMap">
+        SELECT a.*, at.type_name, c.club_name, u.name as applicant_name,
+               (SELECT COUNT(*) FROM activity_registration ar WHERE ar.activity_id = a.id) as registration_count
+        FROM activity a
+        LEFT JOIN activity_type at ON a.type_id = at.id
+        LEFT JOIN club c ON a.club_id = c.id
+        LEFT JOIN sys_user u ON a.applicant_id = u.id
+        WHERE a.id = #{id} AND a.deleted = 0
+    </select>
+
+    <!-- 新增活动 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO activity (activity_name, theme, type_id, club_id, applicant_id, start_time, end_time,
+                            location, max_participants, description, cover_image, attachment, status)
+        VALUES (#{activityName}, #{theme}, #{typeId}, #{clubId}, #{applicantId}, #{startTime}, #{endTime},
+                #{location}, #{maxParticipants}, #{description}, #{coverImage}, #{attachment}, #{status})
+    </insert>
+
+    <!-- 更新活动 -->
+    <update id="update">
+        UPDATE activity
+        <set>
+            <if test="activityName != null">activity_name = #{activityName},</if>
+            <if test="theme != null">theme = #{theme},</if>
+            <if test="typeId != null">type_id = #{typeId},</if>
+            <if test="clubId != null">club_id = #{clubId},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="maxParticipants != null">max_participants = #{maxParticipants},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="coverImage != null">cover_image = #{coverImage},</if>
+            <if test="attachment != null">attachment = #{attachment},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="approvalComment != null">approval_comment = #{approvalComment},</if>
+            <if test="approverId != null">approver_id = #{approverId},</if>
+            <if test="approvalTime != null">approval_time = #{approvalTime},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE activity SET deleted = 1, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 查询可报名活动 -->
+    <select id="findAvailable" resultMap="activityResultMap">
+        SELECT a.*, at.type_name, c.club_name, u.name as applicant_name,
+               (SELECT COUNT(*) FROM activity_registration ar WHERE ar.activity_id = a.id) as registration_count
+        FROM activity a
+        LEFT JOIN activity_type at ON a.type_id = at.id
+        LEFT JOIN club c ON a.club_id = c.id
+        LEFT JOIN sys_user u ON a.applicant_id = u.id
+        WHERE a.deleted = 0 AND a.status IN (2, 4)
+        <if test="activityName != null and activityName != ''">
+            AND a.activity_name LIKE CONCAT('%', #{activityName}, '%')
+        </if>
+        <if test="typeId != null">
+            AND a.type_id = #{typeId}
+        </if>
+        ORDER BY a.start_time DESC
+    </select>
+
+    <!-- 统计活动总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM activity WHERE deleted = 0
+    </select>
+
+    <!-- 统计本月活动数 -->
+    <select id="countThisMonth" resultType="int">
+        SELECT COUNT(*) FROM activity
+        WHERE deleted = 0 AND DATE_FORMAT(create_time, '%Y-%m') = DATE_FORMAT(NOW(), '%Y-%m')
+    </select>
+
+    <!-- 近12个月活动数量趋势 -->
+    <select id="countByMonth" resultType="java.util.Map">
+        SELECT DATE_FORMAT(create_time, '%Y-%m') as month, COUNT(*) as count
+        FROM activity
+        WHERE deleted = 0 AND create_time >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m')
+        ORDER BY month ASC
+    </select>
+
+    <!-- 活动类型分布统计 -->
+    <select id="countByType" resultType="java.util.Map">
+        SELECT at.type_name as name, COUNT(a.id) as value
+        FROM activity a
+        JOIN activity_type at ON a.type_id = at.id
+        WHERE a.deleted = 0
+        GROUP BY at.type_name
+    </select>
+
+    <!-- 活动状态分布统计 -->
+    <select id="countByStatus" resultType="java.util.Map">
+        SELECT
+            CASE status
+                WHEN 0 THEN '草稿'
+                WHEN 1 THEN '待审批'
+                WHEN 2 THEN '已通过'
+                WHEN 3 THEN '已驳回'
+                WHEN 4 THEN '进行中'
+                WHEN 5 THEN '已完成'
+                WHEN 6 THEN '已取消'
+            END as name,
+            COUNT(*) as value
+        FROM activity
+        WHERE deleted = 0
+        GROUP BY status
+    </select>
+
+    <!-- 近12个月参与人次趋势 -->
+    <select id="countParticipantsByMonth" resultType="java.util.Map">
+        SELECT DATE_FORMAT(ar.create_time, '%Y-%m') as month, COUNT(*) as count
+        FROM activity_registration ar
+        JOIN activity a ON ar.activity_id = a.id
+        WHERE a.deleted = 0 AND ar.create_time >= DATE_SUB(NOW(), INTERVAL 12 MONTH)
+        GROUP BY DATE_FORMAT(ar.create_time, '%Y-%m')
+        ORDER BY month ASC
+    </select>
+
+    <!-- ===== 数据分析查询 ===== -->
+
+    <!-- 按社团维度参与率分析 -->
+    <select id="analysisParticipationByClub" resultType="java.util.Map">
+        SELECT c.club_name as clubName,
+               COUNT(DISTINCT a.id) as activityCount,
+               IFNULL(SUM(sub.reg_count), 0) as totalReg,
+               IFNULL(SUM(a.max_participants), 0) as totalSlots
+        FROM club c
+        LEFT JOIN activity a ON a.club_id = c.id AND a.deleted = 0
+        LEFT JOIN (
+            SELECT activity_id, COUNT(*) as reg_count FROM activity_registration WHERE status != 3 GROUP BY activity_id
+        ) sub ON sub.activity_id = a.id
+        WHERE c.deleted = 0
+        GROUP BY c.id, c.club_name
+        ORDER BY totalReg DESC
+        LIMIT 15
+    </select>
+
+    <!-- 按活动类型参与率分析 -->
+    <select id="analysisParticipationByType" resultType="java.util.Map">
+        SELECT at.type_name as typeName,
+               COUNT(DISTINCT a.id) as activityCount,
+               IFNULL(SUM(sub.reg_count), 0) as totalReg,
+               IFNULL(SUM(a.max_participants), 0) as totalSlots
+        FROM activity_type at
+        LEFT JOIN activity a ON a.type_id = at.id AND a.deleted = 0
+        LEFT JOIN (
+            SELECT activity_id, COUNT(*) as reg_count FROM activity_registration WHERE status != 3 GROUP BY activity_id
+        ) sub ON sub.activity_id = a.id
+        GROUP BY at.id, at.type_name
+        ORDER BY totalReg DESC
+    </select>
+
+    <!-- 按月份统计报名数和签到数 -->
+    <select id="analysisMonthlyRegAndCheckin" resultType="java.util.Map">
+        SELECT m.month,
+               IFNULL(reg.cnt, 0) as regCount,
+               IFNULL(chk.cnt, 0) as checkinCount
+        FROM (
+            SELECT DATE_FORMAT(DATE_SUB(NOW(), INTERVAL n MONTH), '%Y-%m') as month
+            FROM (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5
+                  UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9 UNION SELECT 10 UNION SELECT 11) nums
+        ) m
+        LEFT JOIN (
+            SELECT DATE_FORMAT(create_time, '%Y-%m') as month, COUNT(*) as cnt
+            FROM activity_registration WHERE status != 3 GROUP BY DATE_FORMAT(create_time, '%Y-%m')
+        ) reg ON reg.month = m.month
+        LEFT JOIN (
+            SELECT DATE_FORMAT(checkin_time, '%Y-%m') as month, COUNT(*) as cnt
+            FROM activity_checkin WHERE status = 1 GROUP BY DATE_FORMAT(checkin_time, '%Y-%m')
+        ) chk ON chk.month = m.month
+        ORDER BY m.month ASC
+    </select>
+
+    <!-- 学生参与频次排名TOP20 -->
+    <select id="analysisStudentRanking" resultType="java.util.Map">
+        SELECT u.name as studentName, u.student_no as studentNo, u.major, u.grade,
+               COUNT(ar.id) as participationCount
+        FROM activity_registration ar
+        JOIN sys_user u ON ar.user_id = u.id
+        WHERE ar.status != 3
+        GROUP BY u.id, u.name, u.student_no, u.major, u.grade
+        ORDER BY participationCount DESC
+        LIMIT 20
+    </select>
+
+    <!-- 按专业统计参与频次 -->
+    <select id="analysisByMajor" resultType="java.util.Map">
+        SELECT IFNULL(u.major, '未填写') as major, COUNT(ar.id) as count
+        FROM activity_registration ar
+        JOIN sys_user u ON ar.user_id = u.id
+        WHERE ar.status != 3
+        GROUP BY u.major
+        ORDER BY count DESC
+        LIMIT 15
+    </select>
+
+    <!-- 按年级统计参与频次 -->
+    <select id="analysisByGrade" resultType="java.util.Map">
+        SELECT IFNULL(u.grade, '未填写') as grade, COUNT(ar.id) as count
+        FROM activity_registration ar
+        JOIN sys_user u ON ar.user_id = u.id
+        WHERE ar.status != 3
+        GROUP BY u.grade
+        ORDER BY grade ASC
+    </select>
+
+    <!-- 按举办时间段统计参与人数 -->
+    <select id="analysisByTimeSlot" resultType="java.util.Map">
+         SELECT CONCAT(LPAD(HOUR(a.start_time), 2, '0'), ':00') as timeSlot,
+             HOUR(a.start_time) as hourVal,
+               COUNT(ar.id) as count
+        FROM activity a
+        JOIN activity_registration ar ON ar.activity_id = a.id
+        WHERE a.deleted = 0 AND ar.status != 3 AND a.start_time IS NOT NULL
+         GROUP BY HOUR(a.start_time), CONCAT(LPAD(HOUR(a.start_time), 2, '0'), ':00')
+        ORDER BY hourVal ASC
+    </select>
+
+    <!-- 活动质量评估(报名率vs签到率) -->
+    <select id="analysisQuality" resultType="java.util.Map">
+        SELECT a.activity_name as activityName, c.club_name as clubName,
+               a.max_participants as maxParticipants,
+               IFNULL(reg.cnt, 0) as regCount,
+               IFNULL(chk.total, 0) as checkinTotal,
+               IFNULL(chk.done, 0) as checkinDone
+        FROM activity a
+        LEFT JOIN club c ON a.club_id = c.id
+        LEFT JOIN (
+            SELECT activity_id, COUNT(*) as cnt FROM activity_registration WHERE status != 3 GROUP BY activity_id
+        ) reg ON reg.activity_id = a.id
+        LEFT JOIN (
+            SELECT activity_id, COUNT(*) as total, SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as done
+            FROM activity_checkin GROUP BY activity_id
+        ) chk ON chk.activity_id = a.id
+        WHERE a.deleted = 0 AND a.status >= 2
+        ORDER BY a.create_time DESC
+        LIMIT 20
+    </select>
+</mapper>

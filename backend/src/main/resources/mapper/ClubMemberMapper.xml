@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.clubmanagement.mapper.ClubMemberMapper">
+
+    <!-- 成员结果映射 -->
+    <resultMap id="memberResultMap" type="ClubMember">
+        <id property="id" column="id"/>
+        <result property="clubId" column="club_id"/>
+        <result property="clubName" column="club_name"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="grade" column="grade"/>
+        <result property="major" column="major"/>
+        <result property="memberRole" column="member_role"/>
+        <result property="joinTime" column="join_time"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <!-- 分页查询社团成员列表 -->
+    <select id="findList" resultMap="memberResultMap">
+        SELECT cm.*, u.name as user_name, u.student_no, u.grade, u.major, c.club_name
+        FROM club_member cm
+        JOIN sys_user u ON cm.user_id = u.id
+        JOIN club c ON cm.club_id = c.id
+        WHERE 1=1
+        <if test="clubId != null">
+            AND cm.club_id = #{clubId}
+        </if>
+        <if test="userName != null and userName != ''">
+            AND u.name LIKE CONCAT('%', #{userName}, '%')
+        </if>
+        <if test="studentNo != null and studentNo != ''">
+            AND u.student_no LIKE CONCAT('%', #{studentNo}, '%')
+        </if>
+        <if test="memberRole != null and memberRole != ''">
+            AND cm.member_role = #{memberRole}
+        </if>
+        ORDER BY cm.create_time DESC
+    </select>
+
+    <!-- 添加成员 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO club_member (club_id, user_id, member_role, join_time)
+        VALUES (#{clubId}, #{userId}, #{memberRole}, #{joinTime})
+    </insert>
+
+    <!-- 移除成员 -->
+    <delete id="deleteById">
+        DELETE FROM club_member WHERE id = #{id}
+    </delete>
+
+    <!-- 修改成员角色 -->
+    <update id="updateRole">
+        UPDATE club_member SET member_role = #{memberRole} WHERE id = #{id}
+    </update>
+
+    <!-- 统计社团成员数量 -->
+    <select id="countByClubId" resultType="int">
+        SELECT COUNT(*) FROM club_member WHERE club_id = #{clubId}
+    </select>
+
+    <!-- 查询用户加入的社团 -->
+    <select id="findByUserId" resultMap="memberResultMap">
+        SELECT cm.*, c.club_name, u.name as user_name, u.student_no, u.grade, u.major
+        FROM club_member cm
+        JOIN club c ON cm.club_id = c.id
+        JOIN sys_user u ON cm.user_id = u.id
+        WHERE cm.user_id = #{userId}
+    </select>
+</mapper>

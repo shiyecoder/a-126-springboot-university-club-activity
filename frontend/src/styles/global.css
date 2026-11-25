@@ -1,0 +1,69 @@
+/* 全局样式 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  font-family: 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+/* 主色调 - 专业蓝色系 */
+:root {
+  --primary-color: #2b5ce6;
+  --primary-light: #ecf0ff;
+  --primary-dark: #1a3db0;
+  --success-color: #52c41a;
+  --warning-color: #faad14;
+  --danger-color: #f5222d;
+  --info-color: #1890ff;
+  --text-primary: #303133;
+  --text-regular: #606266;
+  --text-secondary: #909399;
+  --bg-color: #f0f2f5;
+  --border-color: #e4e7ed;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Element Plus 覆盖 */
+.el-button--primary {
+  --el-button-bg-color: var(--primary-color);
+  --el-button-border-color: var(--primary-color);
+  --el-button-hover-bg-color: #4070e8;
+  --el-button-hover-border-color: #4070e8;
+}
+
+/* 表格不固定列宽 */
+.el-table .el-table__cell {
+  word-break: break-all;
+}
+
+/* 搜索区域下拉框宽度 */
+.search-area .el-select {
+  width: 200px;
+}
+.search-area .el-input {
+  width: 200px;
+}
+
+/* 分页居中 */
+.pagination-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}

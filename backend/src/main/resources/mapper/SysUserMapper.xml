@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.clubmanagement.mapper.SysUserMapper">
+
+    <!-- 用户结果映射 -->
+    <resultMap id="userResultMap" type="SysUser">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="name" column="name"/>
+        <result property="studentNo" column="student_no"/>
+        <result property="gender" column="gender"/>
+        <result property="grade" column="grade"/>
+        <result property="major" column="major"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="avatar" column="avatar"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="deleted" column="deleted"/>
+        <result property="roleId" column="role_id"/>
+        <result property="roleName" column="role_name"/>
+        <result property="roleCode" column="role_code"/>
+    </resultMap>
+
+    <!-- 根据用户名查询 -->
+    <select id="findByUsername" resultMap="userResultMap">
+        SELECT u.*, r.id as role_id, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_user_role ur ON u.id = ur.user_id
+        LEFT JOIN sys_role r ON ur.role_id = r.id
+        WHERE u.username = #{username} AND u.deleted = 0
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultMap="userResultMap">
+        SELECT u.*, r.id as role_id, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_user_role ur ON u.id = ur.user_id
+        LEFT JOIN sys_role r ON ur.role_id = r.id
+        WHERE u.id = #{id} AND u.deleted = 0
+    </select>
+
+    <select id="findByStudentNo" resultMap="userResultMap">
+        SELECT u.*, r.id as role_id, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_user_role ur ON u.id = ur.user_id
+        LEFT JOIN sys_role r ON ur.role_id = r.id
+        WHERE u.student_no = #{studentNo} AND u.deleted = 0
+    </select>
+
+    <!-- 分页查询用户列表 -->
+    <select id="findList" resultMap="userResultMap">
+        SELECT u.*, r.id as role_id, r.role_name, r.role_code
+        FROM sys_user u
+        LEFT JOIN sys_user_role ur ON u.id = ur.user_id
+        LEFT JOIN sys_role r ON ur.role_id = r.id
+        WHERE u.deleted = 0
+        <if test="username != null and username != ''">
+            AND u.username LIKE CONCAT('%', #{username}, '%')
+        </if>
+        <if test="name != null and name != ''">
+            AND u.name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="roleId != null">
+            AND r.id = #{roleId}
+        </if>
+        <if test="status != null">
+            AND u.status = #{status}
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 新增用户 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user (username, password, name, student_no, gender, grade, major, phone, email, avatar, status)
+        VALUES (#{username}, #{password}, #{name}, #{studentNo}, #{gender}, #{grade}, #{major}, #{phone}, #{email}, #{avatar}, #{status})
+    </insert>
+
+    <!-- 更新用户信息 -->
+    <update id="update">
+        UPDATE sys_user
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="studentNo != null">student_no = #{studentNo},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="grade != null">grade = #{grade},</if>
+            <if test="major != null">major = #{major},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE sys_user SET deleted = 1, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 更新密码 -->
+    <update id="updatePassword">
+        UPDATE sys_user SET password = #{password}, update_time = NOW() WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 更新头像 -->
+    <update id="updateAvatar">
+        UPDATE sys_user SET avatar = #{avatar}, update_time = NOW() WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 查询所有社团负责人 -->
+    <select id="findClubLeaders" resultMap="userResultMap">
+        SELECT u.*, r.id as role_id, r.role_name, r.role_code
+        FROM sys_user u
+        JOIN sys_user_role ur ON u.id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.id
+        WHERE r.role_code = 'CLUB_LEADER' AND u.deleted = 0 AND u.status = 1
+    </select>
+
+    <!-- 查询所有学生 -->
+    <select id="findStudents" resultMap="userResultMap">
+        SELECT u.*, r.id as role_id, r.role_name, r.role_code
+        FROM sys_user u
+        JOIN sys_user_role ur ON u.id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.id
+        WHERE r.role_code = 'STUDENT' AND u.deleted = 0
+        <if test="studentNo != null and studentNo != ''">
+            AND u.student_no LIKE CONCAT('%', #{studentNo}, '%')
+        </if>
+        <if test="name != null and name != ''">
+            AND u.name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="grade != null and grade != ''">
+            AND u.grade = #{grade}
+        </if>
+        <if test="major != null and major != ''">
+            AND u.major = #{major}
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 统计用户总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM sys_user WHERE deleted = 0
+    </select>
+
+    <select id="countStudents" resultType="int">
+        SELECT COUNT(*)
+        FROM sys_user u
+        JOIN sys_user_role ur ON u.id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.id
+        WHERE r.role_code = 'STUDENT' AND u.deleted = 0
+    </select>
+</mapper>

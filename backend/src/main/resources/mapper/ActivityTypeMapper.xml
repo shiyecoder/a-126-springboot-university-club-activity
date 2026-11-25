@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.clubmanagement.mapper.ActivityTypeMapper">
+
+    <!-- 查询所有活动类型 -->
+    <select id="findAll" resultType="ActivityType">
+        SELECT * FROM activity_type ORDER BY id ASC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultType="ActivityType">
+        SELECT * FROM activity_type WHERE id = #{id}
+    </select>
+
+    <!-- 新增活动类型 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO activity_type (type_name, description) VALUES (#{typeName}, #{description})
+    </insert>
+
+    <!-- 更新活动类型 -->
+    <update id="update">
+        UPDATE activity_type SET type_name = #{typeName}, description = #{description} WHERE id = #{id}
+    </update>
+
+    <!-- 删除活动类型 -->
+    <delete id="deleteById">
+        DELETE FROM activity_type WHERE id = #{id}
+    </delete>
+</mapper>

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.clubmanagement.mapper.ClubMapper">
+
+    <!-- 社团结果映射 -->
+    <resultMap id="clubResultMap" type="Club">
+        <id property="id" column="id"/>
+        <result property="clubName" column="club_name"/>
+        <result property="clubType" column="club_type"/>
+        <result property="leaderId" column="leader_id"/>
+        <result property="leaderName" column="leader_name"/>
+        <result property="advisor" column="advisor"/>
+        <result property="description" column="description"/>
+        <result property="logo" column="logo"/>
+        <result property="memberCount" column="member_count"/>
+        <result property="foundDate" column="found_date"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="deleted" column="deleted"/>
+    </resultMap>
+
+    <!-- 分页查询社团列表 -->
+    <select id="findList" resultMap="clubResultMap">
+        SELECT c.*, u.name as leader_name
+        FROM club c
+        LEFT JOIN sys_user u ON c.leader_id = u.id
+        WHERE c.deleted = 0
+        <if test="clubName != null and clubName != ''">
+            AND c.club_name LIKE CONCAT('%', #{clubName}, '%')
+        </if>
+        <if test="clubType != null and clubType != ''">
+            AND c.club_type = #{clubType}
+        </if>
+        <if test="status != null">
+            AND c.status = #{status}
+        </if>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultMap="clubResultMap">
+        SELECT c.*, u.name as leader_name
+        FROM club c
+        LEFT JOIN sys_user u ON c.leader_id = u.id
+        WHERE c.id = #{id} AND c.deleted = 0
+    </select>
+
+    <!-- 新增社团 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO club (club_name, club_type, leader_id, advisor, description, logo, member_count, found_date, status)
+        VALUES (#{clubName}, #{clubType}, #{leaderId}, #{advisor}, #{description}, #{logo}, #{memberCount}, #{foundDate}, #{status})
+    </insert>
+
+    <!-- 更新社团 -->
+    <update id="update">
+        UPDATE club
+        <set>
+            <if test="clubName != null">club_name = #{clubName},</if>
+            <if test="clubType != null">club_type = #{clubType},</if>
+            <if test="leaderId != null">leader_id = #{leaderId},</if>
+            <if test="advisor != null">advisor = #{advisor},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="logo != null">logo = #{logo},</if>
+            <if test="memberCount != null">member_count = #{memberCount},</if>
+            <if test="foundDate != null">found_date = #{foundDate},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE club SET deleted = 1, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 根据负责人ID查询 -->
+    <select id="findByLeaderId" resultMap="clubResultMap">
+        SELECT c.*, u.name as leader_name
+        FROM club c
+        LEFT JOIN sys_user u ON c.leader_id = u.id
+        WHERE c.leader_id = #{leaderId} AND c.deleted = 0
+    </select>
+
+    <!-- 查询所有正常状态的社团 -->
+    <select id="findAllActive" resultMap="clubResultMap">
+        SELECT c.*, u.name as leader_name
+        FROM club c
+        LEFT JOIN sys_user u ON c.leader_id = u.id
+        WHERE c.deleted = 0 AND c.status = 1
+        ORDER BY c.club_name ASC
+    </select>
+
+    <!-- 统计社团总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM club WHERE deleted = 0
+    </select>
+
+    <!-- 更新成员数量 -->
+    <update id="updateMemberCount">
+        UPDATE club SET member_count = #{count}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 各社团活动数量统计 -->
+    <select id="countActivityByClub" resultType="java.util.Map">
+        SELECT c.club_name as name, COUNT(a.id) as value
+        FROM club c
+        LEFT JOIN activity a ON c.id = a.club_id AND a.deleted = 0
+        WHERE c.deleted = 0
+        GROUP BY c.id, c.club_name
+        ORDER BY value DESC
+        LIMIT 10
+    </select>
+
+    <!-- 各社团成员数量统计 -->
+    <select id="countMemberByClub" resultType="java.util.Map">
+        SELECT c.club_name as name, c.member_count as value
+        FROM club c
+        WHERE c.deleted = 0
+        ORDER BY c.member_count DESC
+    </select>
+</mapper>
